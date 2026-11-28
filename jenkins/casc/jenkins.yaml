@@ -1,0 +1,70 @@
+jenkins:
+  systemMessage: "CI/CD platform. Configured entirely as code (JCasC)."
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  crumbIssuer:
+    standard:
+      excludeClientIPFromCrumb: false
+
+security:
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: false
+
+unclassified:
+  location:
+    url: "${JENKINS_PUBLIC_URL}"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "github-pat"
+              username: "${GITHUB_USER}"
+              password: "${GITHUB_TOKEN}"
+              description: "GitHub token (read access to repositories)"
+
+# Node versions available to pipelines via: tools { nodejs 'node-22' }
+tool:
+  nodejs:
+    installations:
+      - name: "node-22"
+        properties:
+          - installSource:
+              installers:
+                - nodeJSInstaller:
+                    id: "22.23.5"
+                    npmPackagesRefreshHours: 72
+
+jobs:
+  - script: >
+      multibranchPipelineJob('BlastScript') {
+        displayName('BlastScript')
+        branchSources {
+          github {
+            id('blastscript')
+            scanCredentialsId('github-pat')
+            repoOwner('Onyx2006')
+            repository('BlastScript')
+          }
+        }
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(10)
+          }
+        }
+        triggers {
+          periodicFolderTrigger {
+            interval('5m')
+          }
+        }
+      }
